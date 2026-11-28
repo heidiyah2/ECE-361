@@ -1,54 +1,80 @@
+#include <stdlib.h>
 #include "store.h"
-#include <stdbool.h>
 
-#define MAX_TICKS 2000
-#define MAX_STORES 4
-
-struct store {
-    record_t records[MAX_TICKS];
-    int record_count;
-    bool in_use;
+struct node {
+    record_t rec;
+    struct node *left;
+    struct node *right;
 };
 
-/* Fixed pool of stores: no malloc. static keeps it private to this file. */
-static store_t store_pool[MAX_STORES];
+struct store {
+    struct node *root;
+    int count;
+};
 
 store_t *store_create(void) {
-    for (int i = 0; i < MAX_STORES; i++) {
-        if (!store_pool[i].in_use) {
-            store_pool[i].record_count = 0;
-            store_pool[i].in_use = true;
-            return &store_pool[i];
-        }
-    }
-    return NULL; /* all MAX_STORES stores are in use */
+    store_t *s = malloc(sizeof *s);
+    if (s == NULL)
+        return NULL;
+    s->root = NULL;
+    s->count = 0;
+    return s;
 }
 
-void store_destroy(store_t *s) {
-    if (s == NULL) {
+/* Post-order: children first, so their pointers are read before the node is freed. */
+static void destroy_nodes(struct node *n) {
+    if (n == NULL)
         return;
-    }
-    s->in_use = false;
+    destroy_nodes(n->left);
+    destroy_nodes(n->right);
+    free(n);
+}
+
+// uses recursive helper above, as in HW08
+void store_destroy(store_t *s) {
+    if (s == NULL)
+        return;
+    destroy_nodes(s->root);
+    free(s);
 }
 
 int store_insert(store_t *s, const record_t *r) {
-    if (s == NULL || r == NULL || !s->in_use) {
+    if (s == NULL || r == NULL)
         return -1;
-    }
-    if (s->record_count >= MAX_TICKS) {
-        return -1; /* store is full */
+
+    struct node *new_node = malloc(sizeof *new_node);
+    if (new_node == NULL)
+        return -1;
+    new_node->rec = *r;
+    new_node->left = NULL;
+    new_node->right = NULL;
+
+    if (s->root == NULL) {
+        s->root = new_node;
+    } else {
+        struct node *current = s->root;
+        struct node *parent;
+
+        while (1) {
+            parent = current;
+            /* Equal keys go right, so arrival order is kept. */
+            if (record_compare(r, &parent->rec) < 0) {
+                current = current->left;
+                if (current == NULL) {
+                    parent->left = new_node;
+                    break;
+                }
+            } else {
+                current = current->right;
+                if (current == NULL) {
+                    parent->right = new_node;
+                    break;
+                }
+            }
+        }
     }
 
-    /* Start at the end; shift every record that belongs after r one slot right.
-     * Strictly greater (> 0), so an equal key stays in front: arrival order kept. */
-    int i = s->record_count;
-    while (i > 0 && record_compare(&s->records[i - 1], r) > 0) {
-        s->records[i] = s->records[i - 1];
-        i--;
-    }
-
-    s->records[i] = *r; /* copy the record into the gap */
-    s->record_count++;
+    s->count++;
     return 0;
 }
 
@@ -72,22 +98,54 @@ int record_compare(const record_t *a, const record_t *b) {
     return 0; /* equal keys */
 }
 
-int find_by_key(store_t *s) {
-    (void)s; /* TODO */
+int store_find(const store_t *s, const record_t *key, record_t *out) {
+    if (s == NULL || key == NULL || out == NULL)
+        return -1;
+
+    const struct node *current = s->root;
+    while (current != NULL) {
+        int c = record_compare(key, &current->rec);
+        if (c == 0) {
+            *out = current->rec;
+            return 0;
+        }
+        current = (c < 0) ? current->left : current->right;
+    }
+    return -1;
+}
+
+static void in_order(const struct node *n, store_visit_t visit, void *ctx) {
+    if (n == NULL)
+        return;
+    in_order(n->left, visit, ctx);
+    visit(&n->rec, ctx);
+    in_order(n->right, visit, ctx);
+}
+
+// uses helper in_order above
+int store_walk(const store_t *s, store_visit_t visit, void *ctx) {
+    if (s == NULL || visit == NULL)
+        return -1;
+    in_order(s->root, visit, ctx);
     return 0;
 }
 
-int store_count(store_t *s) {
-    (void)s; /* TODO */
-    return 0;
+int store_count(const store_t *s) {
+    if (s == NULL)
+        return -1;
+    return s->count;
 }
 
-int store_height(store_t *s) {
-    (void)s; /* TODO */
-    return 0;
+static int height(const struct node *n) {
+    if (n == NULL)
+        return 0;
+    int left = height(n->left);
+    int right = height(n->right);
+    return 1 + (left > right ? left : right);
 }
 
-int store_walk(store_t *s) {
-    (void)s; /* TODO */
-    return 0;
+int store_height(const store_t *s) {
+    if (s == NULL)
+        return -1;
+    return height(s->root);
 }
