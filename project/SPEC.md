@@ -51,3 +51,6 @@ Random (sort later):
 - RGB: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green
 - START at very first tick counts as press.
 - START is lost if the door closes on the same tick
+
+Scenarios:
+- Must start at tick 0 (as in HW06)

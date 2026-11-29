@@ -4,7 +4,7 @@ CFLAGS = -std=c11 -Wall -Wextra -g -fsanitize=address,undefined
 LDLIBS = -lm
 
 # Every module except main.c; the program and every test link these.
-MODULES = aux.c clock.c fsm.c iom361_r4.c report.c sensor.c status.c store.c
+MODULES = aux.c clock.c fsm.c iom361_r4.c report.c scenario.c sensor.c status.c store.c
 MODULE_OBJS = $(MODULES:.c=.o)
 
 # One unit-test program per module, in tests/
@@ -36,6 +36,7 @@ clock.o:  clock.c clock.h
 fsm.o:    fsm.c fsm.h sensor.h iom361_r4.h
 iom361_r4.o: iom361_r4.c iom361_r4.h
 report.o: report.c report.h
+scenario.o: scenario.c scenario.h
 sensor.o: sensor.c sensor.h iom361_r4.h
 status.o: status.c status.h fsm.h sensor.h iom361_r4.h
 store.o:  store.c store.h sensor.h iom361_r4.h fsm.h
