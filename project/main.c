@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "sensor.h"
 
 int main(void) {
@@ -12,14 +13,14 @@ int main(void) {
 
     _iom361_set_sensor1(54.53f, 70.76f);
 
-    float temp_c, rh_pct;
-    rc = sensor_read(base, &temp_c, &rh_pct);
+    reading_t r;
+    rc = sensor_read(base, 0, &r);
     if (rc != 0) {
         fprintf(stderr, "sensor_read failed: %d\n", rc);
         return 1;
     }
-    printf("Temperature: %.1f deg C\n", temp_c);
-    printf("Humidity: %.1f %%RH\n", rh_pct);
+    printf("Temperature: %.1f deg C\n", r.temp_c);
+    printf("Humidity: %.1f %%RH\n", r.rh_pct);
 
     return 0;
 }
