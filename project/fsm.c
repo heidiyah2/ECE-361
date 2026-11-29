@@ -95,11 +95,12 @@ static const time_t phase_ticks[N_STATES] = {
     [DRY]     = 600,
 };
 
-void fsm_init(dishwasher_t *d) {
+void fsm_init(dishwasher_t *d, uint32_t first_switches) {
     if (d == NULL)
         return;
     *d = (dishwasher_t){ 0 };   // compound literal { 0 } sets every field to zero (members not listed set to 0)
     d->state = IDLE;
+    d->prev_switches = first_switches & ~SW_START;  // door starts at its real level; START held at tick 0 still counts as a press
 }
 
 // True if the phase has used up its time; time spent paused does not count

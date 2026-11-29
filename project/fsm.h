@@ -30,8 +30,10 @@ typedef struct dishwasher {
     uint32_t prev_switches;
 } dishwasher_t;
 
-/* IDLE, all outputs off, not paused, previous switches 0. Does nothing if d is NULL. */
-void fsm_init(dishwasher_t *d);
+/* IDLE, all outputs off, not paused. Previous switches = first_switches with START cleared,
+ * so a door already closed at tick 0 is not a door event, but START held at tick 0 is a press.
+ * Does nothing if d is NULL. */
+void fsm_init(dishwasher_t *d, uint32_t first_switches);
 
 /* Turns the reading and switch register into the one event for this tick.
  * Priority: door, START, time up, dry enough, temperature. Only door events while paused.

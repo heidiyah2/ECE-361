@@ -51,6 +51,7 @@ Random (sort later):
 - RGB: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green
 - START at very first tick counts as press.
 - START is lost if the door closes on the same tick
+    - related somewhat: first tick with door closed and start pressed misses start, stays in IDLE forever. Load door state first in prev_switches so start is counted at beginning of scenario.
 
 Scenarios:
 - Must start at tick 0 (as in HW06)
