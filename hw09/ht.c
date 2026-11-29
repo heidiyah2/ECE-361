@@ -83,3 +83,27 @@ int ht_add(ht_t *t, int key)
     t->size++;
     return 0;
 }
+
+size_t ht_count(const ht_t *t, int key)
+{
+    if (t == NULL) {
+        return 0;
+    }
+
+    size_t i = (size_t)key % t->nbuckets;
+
+    for (const node_t *current = t->buckets[i]; current != NULL; current = current->next) {
+        if (current->key == key) {
+            return current->count;
+        }
+    }
+    return 0;
+}
+
+size_t ht_size(const ht_t *t)
+{
+    if (t == NULL) {
+        return 0;
+    }
+    return t->size;
+}

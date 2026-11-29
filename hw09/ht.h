@@ -24,7 +24,7 @@ int ht_add(ht_t *t, int key);
 size_t ht_count(const ht_t *t, int key);
 
 /* the number of different keys (not the total of all counts); 0 for NULL.
- * Assumes t came from ht_create. */
+ * Assumes t came from ht_create and size is accurate. */
 size_t ht_size(const ht_t *t);
 
 /* the number of nodes in the longest chain; 0 for an empty table or NULL.
