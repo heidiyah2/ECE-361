@@ -107,3 +107,22 @@ size_t ht_size(const ht_t *t)
     }
     return t->size;
 }
+
+size_t ht_longest_chain(const ht_t *t)
+{
+    if (t == NULL) {
+        return 0;
+    }
+
+    size_t longest = 0;
+    for (size_t i = 0; i < t->nbuckets; i++) {
+        size_t length = 0;                      // reset for each bucket
+        for (const node_t *current = t->buckets[i]; current != NULL; current = current->next) {
+            length++;
+        }
+        if (length > longest) {
+            longest = length;
+        }
+    }
+    return longest;
+}
