@@ -47,4 +47,10 @@ int fsm_step(dishwasher_t *d, const reading_t *r, uint32_t switches);
 /* RGB_LED_REG value for state s. */
 uint32_t fsm_rgb(state_t s);
 
+/* LEDS_REG value for d: bit 0 pump, bit 1 heater, bit 2 fan. Returns 0 if d is NULL. */
+uint32_t fsm_leds(const dishwasher_t *d);
+
+/* Name of state s for the trace, e.g. "PREWASH". Returns "?" if s is out of range. */
+const char *fsm_state_name(state_t s);
+
 #endif

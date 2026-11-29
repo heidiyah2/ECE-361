@@ -231,3 +231,34 @@ uint32_t fsm_rgb(state_t s) {
     default:      return build_rgb_reg(1, 0, 0, 0);         // Black (off)
     }
 }
+
+#define LED_PUMP    0x1u    // bit 0
+#define LED_HEATER  0x2u    // bit 1
+#define LED_FAN     0x4u    // bit 2
+
+uint32_t fsm_leds(const dishwasher_t *d) {
+    if (d == NULL)
+        return 0;
+    uint32_t leds = 0;
+    if (d->pump)
+        leds |= LED_PUMP;
+    if (d->heater)
+        leds |= LED_HEATER;
+    if (d->fan)
+        leds |= LED_FAN;
+    return leds;
+}
+
+static const char *const state_names[N_STATES] = {
+    [IDLE]    = "IDLE",
+    [PREWASH] = "PREWASH",
+    [WASH]    = "WASH",
+    [DRY]     = "DRY",
+    [DONE]    = "DONE",
+};
+
+const char *fsm_state_name(state_t s) {
+    if (s < 0 || s >= N_STATES)
+        return "?";
+    return state_names[s];
+}
