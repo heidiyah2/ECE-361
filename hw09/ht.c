@@ -35,3 +35,22 @@ ht_t *ht_create(size_t nbuckets)
     t->size = 0;
     return t;
 }
+
+void ht_destroy(ht_t *t)
+{
+    if (t == NULL) {
+        return;
+    }
+
+    for (size_t i = 0; i < t->nbuckets; i++) {
+        node_t *current = t->buckets[i];
+        while (current != NULL) {
+            node_t *next = current->next;   // save before free: current->next is gone after
+            free(current);
+            current = next;
+        }
+    }
+
+    free(t->buckets);
+    free(t);
+}
