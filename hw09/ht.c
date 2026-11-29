@@ -54,3 +54,32 @@ void ht_destroy(ht_t *t)
     free(t->buckets);
     free(t);
 }
+
+int ht_add(ht_t *t, int key)
+{
+    if (t == NULL) {
+        return -1;
+    }
+
+    size_t i = (size_t)key % t->nbuckets;     // keys are never negative
+
+    // already in the chain: count one more
+    for (node_t *current = t->buckets[i]; current != NULL; current = current->next) {
+        if (current->key == key) {
+            current->count++;
+            return 0;
+        }
+    }
+
+    // new key: new node at the front of the chain
+    node_t *node = malloc(sizeof(node_t));
+    if (node == NULL) {
+        return -1;                              // nothing changed yet
+    }
+    node->key = key;
+    node->count = 1;
+    node->next = t->buckets[i];                 // link old chain first
+    t->buckets[i] = node;                       // make node the head
+    t->size++;
+    return 0;
+}
