@@ -50,7 +50,7 @@ tests/test_status.o: tests/test_status.c tests/check.h status.h fsm.h sensor.h i
 tests/test_clock.o:  tests/test_clock.c tests/check.h clock.h
 
 # Builds dishwasher and every test, runs them, and ends with one line:
-# "make test: N passed, M failed". TODO: add the scenario tests.
+# "make test: N passed, M failed".
 test: dishwasher $(TESTS)
 	@sh tests/run_tests.sh $(TESTS)
 
