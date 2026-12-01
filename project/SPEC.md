@@ -29,6 +29,8 @@ Record Keeping:
 1. If two records with the same timestamp occur, both will be kept and stored in order of arrival.
 
 Heater:
+General Operation: 
+Implied by the operation steps above, between $53.0^\circ\mathrm{C}$ and $55.0^\circ\mathrm{C}$ the heater keeps its previous state. This behavior is known as hysteresis, which is an effect observed in nature where the state is dependent on the history. 
 1. At the beginning of the WASH cycle, the temperature will be measured to determine if the heater should be on or not, so that if the water is already above $55.0^\circ\mathrm{C}$ when WASH starts, the heater will stay off. If temp is above $53.0^\circ\mathrm{C}$ keep heater off.
 2. For after pause, if heater was on turn on again, if off check if below $53.0^\circ\mathrm{C}$ and turn on if so.
 3. If temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, allow heater to resume on for another tick and evaluate the temp on the next tick (step 5 under Pause).
