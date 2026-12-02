@@ -57,3 +57,9 @@ Random (sort later):
 
 Scenarios:
 - Must start at tick 0 (as in HW06)
+
+Report:
+- Changing the parameter `W` will not change how often readings are printed (every 10) due to one of the conditions for printing being `n % 10 == 0`.
+- The moving average is across entire dishwasher run (across states).
+- Because the BST (binary search tree) containing records orders by state then timestamp, readings from the final IDLE will be reported after initial IDLE readings.
+- To avoid rounding errors: convert each value to whole integer, convert back only when printing (round manually again).
