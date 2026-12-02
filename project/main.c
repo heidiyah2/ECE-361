@@ -10,6 +10,7 @@
 #include "aux.h"
 #include "clock.h"
 #include "scenario.h"
+#include "report.h"
 
 #define N_SWITCHES 2
 #define N_LEDS     3
@@ -138,7 +139,10 @@ int main(int argc, char *argv[]) {
         // increment clock
         clock_tick(&clk);
     }
-    // TODO: --report mode prints the report here
+    if (report_mode && report_print(store, REPORT_W) != 0) {
+        fprintf(stderr, "error: report failed\n");
+        goto cleanup;
+    }
     exit_code = 0;
 
 // free when complete or upon error - NO MEMORY LEAKS

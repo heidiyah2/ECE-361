@@ -30,7 +30,7 @@ tests/test_%: tests/test_%.o tests/check.o $(MODULE_OBJS)
 
 # Header dependencies: every header each .c file includes, directly or
 # through another header. Update these whenever an #include changes.
-main.o:   main.c iom361_r4.h sensor.h fsm.h status.h store.h aux.h clock.h scenario.h
+main.o:   main.c iom361_r4.h sensor.h fsm.h status.h store.h aux.h clock.h scenario.h report.h
 aux.o:    aux.c aux.h sensor.h iom361_r4.h
 clock.o:  clock.c clock.h
 fsm.o:    fsm.c fsm.h sensor.h iom361_r4.h
