@@ -35,7 +35,7 @@ aux.o:    aux.c aux.h sensor.h iom361_r4.h
 clock.o:  clock.c clock.h
 fsm.o:    fsm.c fsm.h sensor.h iom361_r4.h
 iom361_r4.o: iom361_r4.c iom361_r4.h
-report.o: report.c report.h
+report.o: report.c report.h store.h sensor.h iom361_r4.h fsm.h clock.h
 scenario.o: scenario.c scenario.h
 sensor.o: sensor.c sensor.h iom361_r4.h
 status.o: status.c status.h fsm.h sensor.h iom361_r4.h
@@ -45,7 +45,7 @@ tests/check.o:       tests/check.c tests/check.h
 tests/test_sensor.o: tests/test_sensor.c tests/check.h sensor.h iom361_r4.h
 tests/test_store.o:  tests/test_store.c tests/check.h store.h sensor.h iom361_r4.h fsm.h
 tests/test_aux.o:    tests/test_aux.c tests/check.h aux.h sensor.h iom361_r4.h
-tests/test_report.o: tests/test_report.c tests/check.h report.h
+tests/test_report.o: tests/test_report.c tests/check.h report.h store.h sensor.h iom361_r4.h fsm.h
 tests/test_status.o: tests/test_status.c tests/check.h status.h fsm.h sensor.h iom361_r4.h
 tests/test_clock.o:  tests/test_clock.c tests/check.h clock.h
 

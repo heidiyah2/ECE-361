@@ -63,3 +63,4 @@ Report:
 - The moving average is across entire dishwasher run (across states).
 - Because the BST (binary search tree) containing records orders by state then timestamp, readings from the final IDLE will be reported after initial IDLE readings.
 - To avoid rounding errors: convert each value to whole integer, convert back only when printing (round manually again).
+- Printing is handled by report_print within the report module (not main).
