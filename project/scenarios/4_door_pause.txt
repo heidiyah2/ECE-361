@@ -1,0 +1,28 @@
+# Scenario 4: door pause (rule 3)
+# Opening the door during PREWASH, WASH, or DRY pauses the program with everything off
+# until it closes. Also tests the pause decisions in SPEC.md: the timer freezes, only door
+# events count while paused, heater rules 2 and 3, and the door opened on the tick a phase ends.
+
+start 1795024800                # 2026-11-18 18:00:00 UTC
+# tick  temp   rh     switches
+0       20.0   60     0x2       # IDLE, door closed
+2       20.0   60     0x3       # START pressed -> PREWASH, pump on
+3       20.0   60     0x2       # START released
+20      20.0   60     0x0       # door opens -> PREWASH paused, everything off
+30      20.0   60     0x2       # door closes -> resume (10 ticks paused)
+102     20.0   60     0x0       # door opens on the tick PREWASH ends (92 + 10)
+107     45.0   85     0x2       # door closes, time already up -> WASH starts, heater on
+150     50.0   85     0x0       # door opens with heater on -> WASH paused
+155     56.0   85     0x0       # above 55 while paused -> no event
+160     56.0   85     0x2       # door closes -> resume, heater back on (was on)
+161     56.0   85     0x2       # next tick: at or above 55 -> heater off
+200     56.0   85     0x0       # door opens with heater off -> WASH paused
+205     50.0   85     0x0       # below 53 while paused -> no event
+210     50.0   85     0x2       # door closes -> resume, below 53 -> heater on
+367     40.0   70     0x2       # DRY: 107 + 240 + 20 paused ticks
+380     40.0   70     0x0       # door opens -> DRY paused
+385     40.0   35     0x0       # below 40 while paused -> no event
+390     40.0   35     0x2       # door closes -> resume, fan on
+391     40.0   35     0x2       # next tick: below 40 -> DONE
+395     40.0   35     0x0       # door opens in DONE -> IDLE (not a pause)
+397     40.0   35     0x0       # last tick
