@@ -1,0 +1,16 @@
+# Scenario 2: wrap-around
+# 45 readings, more than AUX_N = 20, so the circular buffer overwrites its oldest entries
+# (full at tick 19, first overwrite at tick 20, second wrap at tick 40). The buffer is not
+# in the trace: this run passes if the trace matches and the sanitizers stay clean.
+
+start 1794812400                # 2026-11-16 07:00:00 UTC
+# tick  temp   rh     switches
+0       21.0   55     0x2       # IDLE, door closed
+5       21.0   55     0x3       # START pressed -> PREWASH, pump on
+6       21.0   55     0x2       # START released
+12      22.43  57.18  0x2
+19      23.0   58     0x2       # 20th reading: buffer full
+20      23.6   59     0x2       # 21st reading: first overwrite
+30      24.27  60.62  0x2
+40      25.0   62     0x2       # second wrap
+44      25.0   62     0x2       # last tick
