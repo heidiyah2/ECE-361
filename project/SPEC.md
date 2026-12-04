@@ -65,3 +65,6 @@ Report:
 - Because the BST (binary search tree) containing records orders by state then timestamp, readings from the final IDLE will be reported after initial IDLE readings.
 - To avoid rounding errors: convert each value to whole integer, convert back only when printing (round manually again).
 - Printing is handled by report_print within the report module (not main).
+
+Unit tests:
+- Circular buffer wrap-around: the aux unit tests check the buffer's contents after wrapping (the order from oldest to newest after 45 readings), and scenario 2 checks that wrapping is safe while the program runs (the trace matches and the sanitizers stay clean). The trace itself does not show the buffer, so the dishwasher needs no print function for it.
