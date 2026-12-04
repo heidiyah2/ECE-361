@@ -54,6 +54,7 @@ Random (sort later):
 - START at very first tick counts as press.
 - START is lost if the door closes on the same tick
     - related somewhat: first tick with door closed and start pressed misses start, stays in IDLE forever. Load door state first in prev_switches so start is counted at beginning of scenario.
+- A temperature between -0.05 and 0 °C rounds to -0.0 and prints as `temp=-0.0`. Left as is: scenario values have 0.1 precision, so this can't happen in a scenario, and exactly 0.0 reads as 0.0.
 
 Scenarios:
 - Must start at tick 0 (as in HW06)
