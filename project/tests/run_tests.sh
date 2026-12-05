@@ -3,9 +3,12 @@
 # Every line starting with PASS or FAIL counts as one test. A program that
 # exits non-zero without printing a FAIL (a crash, or a sanitizer error)
 # counts as one failure.
-# Then replays every scenarios/NAME.txt and compares the trace (stdout only)
-# with scenarios/NAME.expected; it passes only if they match and the exit
-# status is 0. Errors on stderr still show on the terminal.
+# Then, for every scenarios/NAME.txt:
+#   NAME.expected         -> replay and compare the trace
+#   NAME.report.expected  -> replay with --report and compare the report
+# Each comparison is one test (stdout only); it passes only if the output
+# matches and the exit status is 0. A NAME.txt with neither file is a FAIL.
+# Errors on stderr still show on the terminal.
 # Ends with the one summary line the handout asks for, and exits non-zero if
 # anything failed so make reports the failure too.
 passed=0
@@ -24,25 +27,35 @@ for t in "$@"; do
     failed=$((failed + f))
 done
 
-for input in scenarios/*.txt; do
-    [ -e "$input" ] || continue     # no scenario files yet
-    name=$(basename "$input" .txt)
-    expected="scenarios/$name.expected"
-    if [ ! -e "$expected" ]; then
-        echo "FAIL: scenario $name has no $expected"
-        failed=$((failed + 1))
-        continue
-    fi
-    out=$(./dishwasher "$input")
+# compare LABEL EXPECTED ARGS...: run ./dishwasher ARGS, compare stdout with EXPECTED
+compare() {
+    label=$1
+    expected=$2
+    shift 2
+    out=$(./dishwasher "$@")
     status=$?
     if [ "$status" -eq 0 ] && printf '%s\n' "$out" | diff -q - "$expected" > /dev/null; then
-        echo "PASS: scenario $name"
+        echo "PASS: $label"
         passed=$((passed + 1))
     else
-        echo "FAIL: scenario $name (exit status $status)"
+        echo "FAIL: $label (exit status $status)"
         printf '%s\n' "$out" | diff - "$expected" | head -6
         failed=$((failed + 1))
     fi
+}
+
+for input in scenarios/*.txt; do
+    [ -e "$input" ] || continue     # no scenario files yet
+    name=$(basename "$input" .txt)
+    trace="scenarios/$name.expected"
+    report="scenarios/$name.report.expected"
+    if [ ! -e "$trace" ] && [ ! -e "$report" ]; then
+        echo "FAIL: scenario $name has no $trace or $report"
+        failed=$((failed + 1))
+        continue
+    fi
+    [ -e "$trace" ] && compare "scenario $name" "$trace" "$input"
+    [ -e "$report" ] && compare "scenario $name --report" "$report" "$input" --report
 done
 
 echo "make test: $passed passed, $failed failed"

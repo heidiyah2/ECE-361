@@ -1,0 +1,16 @@
+# Scenario 6: report (replayed with --report)
+# Humidity is constant within each phase so every window can be checked by hand.
+# Special cases: no line before W = 20 readings; first line at exactly W; every 10th after;
+# windows that cross states; the last IDLE readings come before PREWASH in key order;
+# a half-way average (n=20: 54.35 -> 54.4); readings after the last multiple of 10 not printed.
+
+start 1795183200                # 2026-11-20 14:00:00 UTC
+# tick  temp   rh     switches
+0       20.0   50.0   0x2       # IDLE, door closed
+5       20.0   60.0   0x3       # START pressed -> PREWASH
+6       20.0   60.0   0x2       # START released
+95      45.0   80.0   0x2       # WASH
+335     40.0   60.0   0x2       # DRY
+350     40.0   39.5   0x2       # below 40 -> DONE
+355     40.0   39.0   0x0       # door opens -> IDLE
+357     40.0   39.0   0x0       # last tick (358 readings)
