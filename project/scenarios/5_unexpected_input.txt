@@ -1,0 +1,36 @@
+# Scenario 5: unexpected input
+# Every switch (START, DOOR_CLOSED) changes at least once in every state.
+# START only acts in IDLE; door changes pause/resume in PREWASH, WASH, DRY; DONE needs the door opened.
+
+start 1795078800                # 2026-11-19 09:00:00 UTC
+# tick  temp   rh     switches
+0       20.0   60     0x2       # IDLE, door closed
+3       20.0   60     0x0       # door opens in IDLE -> no effect
+5       20.0   60     0x3       # door closes and START pressed same tick -> door wins, START lost
+6       20.0   60     0x2       # START released in IDLE
+8       20.0   60     0x0       # door opens
+10      20.0   60     0x1       # START with door open -> PREWASH paused
+12      20.0   60     0x0       # START released while paused
+14      20.0   60     0x1       # START pressed while paused -> ignored
+15      20.0   60     0x0       # released
+20      20.0   60     0x2       # door closes -> PREWASH runs, pump on
+30      20.0   60     0x3       # START pressed in PREWASH -> ignored
+31      20.0   60     0x2       # released
+40      20.0   60     0x0       # door opens -> PREWASH paused
+45      20.0   60     0x2       # door closes -> resume
+115     45.0   85     0x2       # WASH, below 53 -> heater on
+130     45.0   85     0x3       # START pressed in WASH -> ignored
+131     45.0   85     0x2       # released
+150     45.0   85     0x0       # door opens -> WASH paused
+155     45.0   85     0x2       # door closes -> resume, heater back on
+360     40.0   70     0x2       # DRY, fan on
+370     40.0   70     0x3       # START pressed in DRY -> ignored
+371     40.0   70     0x2       # released
+380     40.0   70     0x0       # door opens -> DRY paused
+385     40.0   70     0x2       # door closes -> resume
+390     40.0   39     0x2       # below 40 -> DONE
+395     40.0   39     0x3       # START with door closed in DONE -> ignored
+396     40.0   39     0x2       # released
+400     40.0   39     0x0       # door opens in DONE -> IDLE
+402     40.0   39     0x2       # door closes in IDLE -> no effect
+404     40.0   39     0x2       # last tick

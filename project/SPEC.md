@@ -55,6 +55,8 @@ Random (sort later):
 - START is lost if the door closes on the same tick
     - related somewhat: first tick with door closed and start pressed misses start, stays in IDLE forever. Load door state first in prev_switches so start is counted at beginning of scenario.
 - A temperature between -0.05 and 0 °C rounds to -0.0 and prints as `temp=-0.0`. Left as is: scenario values have 0.1 precision, so this can't happen in a scenario, and exactly 0.0 reads as 0.0.
+- START only does something in IDLE. A START press in PREWASH, WASH, or DRY (running or paused) and in DONE is ignored.
+- In DONE the door must be opened (back to IDLE) before a new START can begin another cycle.
 
 Scenarios:
 - Must start at tick 0 (as in HW06)
