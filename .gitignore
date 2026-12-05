@@ -25,6 +25,7 @@ project/dishwasher
 project/CLAUDE.md
 practice/
 project/TODO.md
+project/STUDY.md
 project/.vscode/
 project/tests/test_*
 !project/tests/test_*.c
