@@ -10,5 +10,7 @@ Final Project:
 - To port code from previous homeworks
 - To write tests for each module
 - To write and adjust scenario files, and create and check expected traces
+- To create image of state machine for SPEC.md
+- To make transition table in markdown for SPEC.md
 
 Issue: When I asked Claude to update the Makefile to include `make test` and header file dependencies, it overcomplicated things by creating .d files for each module to list the current dependencies. For this project I requested that we keep dependencies listed explicitly in the Makefile as with previous homeworks.

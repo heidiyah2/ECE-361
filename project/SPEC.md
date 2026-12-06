@@ -1,7 +1,7 @@
 # ECE-361 Final Project
 ## My Device: Dishwasher
 
-### States and Operation:
+## States and Events:
 | State   | Meaning                              |
 |---------|--------------------------------------|
 | IDLE    | waiting for START (initial state)    |
@@ -10,17 +10,52 @@
 | DRY     | fan on until dry                     |
 | DONE    | program finished                     |
 
-Operation and reactions:
-- START with...
-    - door closed begins PREWASH cycle.
-    - door open begins a paused PREWASH.
+### State Machine Diagram:
+![Dishwasher state machine](FSM_Diagram.png)
+
+### Events:
+| Event          | Meaning                                     |
+|----------------|---------------------------------------------|
+| E_NONE         | nothing happened this tick                  |
+| E_START_CLOSED | START pressed with the door closed          |
+| E_START_OPEN   | START pressed with the door open            |
+| E_DOOR_CLOSE   | door closed                                 |
+| E_DOOR_OPEN    | door opened                                 |
+| E_TIME_UP      | the phase's time limit is reached           |
+| E_DRY_ENOUGH   | humidity below 40 %RH                       |
+| E_TEMP_LOW     | temperature below 53.0 °C                   |
+| E_TEMP_HIGH    | temperature at or above 55.0 °C             |
+
+### Transition Table:
+| State   | Event          | Next State | Action          |
+|---------|----------------|------------|-----------------|
+| IDLE    | E_START_CLOSED | PREWASH    | A_START_PREWASH |
+| IDLE    | E_START_OPEN   | PREWASH    | A_START_PAUSED  |
+| PREWASH | E_DOOR_OPEN    | PREWASH    | A_PAUSE         |
+| PREWASH | E_DOOR_CLOSE   | PREWASH    | A_RESUME        |
+| PREWASH | E_TIME_UP      | WASH       | A_START_WASH    |
+| WASH    | E_DOOR_OPEN    | WASH       | A_PAUSE         |
+| WASH    | E_DOOR_CLOSE   | WASH       | A_RESUME        |
+| WASH    | E_TIME_UP      | DRY        | A_START_DRY     |
+| WASH    | E_TEMP_LOW     | WASH       | A_HEATER_ON     |
+| WASH    | E_TEMP_HIGH    | WASH       | A_HEATER_OFF    |
+| DRY     | E_DOOR_OPEN    | DRY        | A_PAUSE         |
+| DRY     | E_DOOR_CLOSE   | DRY        | A_RESUME        |
+| DRY     | E_TIME_UP      | DONE       | A_FINISH        |
+| DRY     | E_DRY_ENOUGH   | DONE       | A_FINISH        |
+| DONE    | E_DOOR_OPEN    | IDLE       | A_NONE          |
+
+Every state and event pair not listed stays in the same state with A_NONE. An out-of-range state or event gives IDLE with A_UNDEFINED.
+
+## Operating Rules:
+
+- START with the door closed runs PREWASH
 - PREWASH runs for 90 ticks.
 - WASH runs for 240 ticks, during which the heater turns on below $53.0^\circ\mathrm{C}$, off at $55.0^\circ\mathrm{C}$.
 - DRY runs the fan until below $40$% RH or at most 600 ticks.
 - DONE returns to IDLE when door opens.
 
-
-### Rules and Decisions:
+### Silent Rules and Decisions:
 Clock:
 1. Has it's own module so unit tests can reach it, and main is not cluttered.
 Answer to question from handout "what would happen to your device on 19 January 2038 if time_t were 32 bits?": This is the same issue with Y2K, there would likely be an integer overflow and time would roll over to 1901, but signed overflow is undefined behavior. 
