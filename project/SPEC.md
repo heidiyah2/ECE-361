@@ -74,6 +74,18 @@ The LED bits match bits 0–2 of the status word.
 
 RGB LED: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green (matches state diagram above).
 
+## Report Definition:
+`./dishwasher scenario.txt --report` replays the scenario without printing a trace, then prints only the report.
+
+1. Readings: every record in the store (one per tick), visited by an in-order walk, so by state and then by timestamp. Reading n is the n-th record visited, counting from 1.
+2. Value averaged: the humidity of each reading, already rounded to 0.1 %RH by the sensor.
+3. Moving average: the mean of the last W readings in walk order (readings n−W+1 through n). W = 20 (`REPORT_W` in report.h) and must be at least 1.
+4. When a line prints: after reading n, if n ≥ W and n % 10 == 0. A run with fewer than W readings prints nothing, and readings after the last multiple of 10 are not printed.
+5. Rounding: the average is rounded to 0.1 %RH, half away from zero (54.35 → 54.4).
+6. Line format: `YYYY-MM-DD HH:MM:SS state=STATE n=N rh_avg=X.X`, where the time and state are reading n's.
+
+Example (scenario 6): `2026-11-20 14:00:16 state=PREWASH n=20 rh_avg=54.4`
+
 ## Operating Rules:
 
 - START with the door closed runs PREWASH
