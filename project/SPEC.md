@@ -47,6 +47,33 @@
 
 Every state and event pair not listed stays in the same state with A_NONE. An out-of-range state or event gives IDLE with A_UNDEFINED.
 
+## Bit Layouts and RGB Colors:
+
+Status word bits:
+
+| Bits | Field  | Meaning                                          |
+|------|--------|--------------------------------------------------|
+| 0    | pump   | 1 = spray pump on                                |
+| 1    | heater | 1 = heater on                                    |
+| 2    | fan    | 1 = fan on                                       |
+| 3    | paused | 1 = paused (door open during a phase)            |
+| 4–6  | state  | 0 IDLE, 1 PREWASH, 2 WASH, 3 DRY, 4 DONE         |
+| 7–31 | unused | always 0                                         |
+
+Examples: `0x00000011` = PREWASH, pump on. `0x00000023` = WASH, pump and heater on. `0x00000018` = PREWASH, paused, everything off.
+
+LED bits:
+
+| Bit | LED        | On means       |
+|-----|------------|----------------|
+| 0   | SPRAY_PUMP | spray pump on  |
+| 1   | HEATER     | heater on      |
+| 2   | FAN        | drying fan on  |
+
+The LED bits match bits 0–2 of the status word.
+
+RGB LED: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green (matches state diagram above).
+
 ## Operating Rules:
 
 - START with the door closed runs PREWASH
@@ -57,51 +84,79 @@ Every state and event pair not listed stays in the same state with A_NONE. An ou
 
 ### Silent Rules and Decisions:
 Clock:
-1. Has it's own module so unit tests can reach it, and main is not cluttered.
-Answer to question from handout "what would happen to your device on 19 January 2038 if time_t were 32 bits?": This is the same issue with Y2K, there would likely be an integer overflow and time would roll over to 1901, but signed overflow is undefined behavior. 
+1. Has its own module so unit tests can reach it, and main is not cluttered.
+2. Advances at the end of each tick so that tick 0 is exactly the start time.
+
+Answer to question from handout "what would happen to your device on 19 January 2038 if time_t were 32 bits?": Each tick the time is updated with `c->now++` in `clock_tick`. If `now` is already at the max `time_t` value of $2^{31}-1$ (32-bit signed) then signed integer overflow occurs, which is undefined behavior. On most hardware the value wraps to the most negative value, which would be in the year $1901$. On my personal machine tested with a scratch scenario, my device worked normally since `time_t` on Linux is 64-bits. On a system with a 32-bit `time_t`, my device would likely "jump" back in time 136 years to 1901 due to the signed overflow, then when `phase_start` calculates `end - phase_start` the difference overflows again (undefined behavior). If both times the values wrap according to 2's complement, the device would likely work as expected since both wraps would cancel each other out. Different compiler flags could change this behavior.
 
 Record Keeping:
 1. If two records with the same timestamp occur, both will be kept and stored in order of arrival.
+2. Finding a record with two equal keys will return the first stored in line with item 1.
+
+Sensor:
+1. A temperature between -0.05 and 0 °C rounds to -0.0 and prints as `temp=-0.0`.
+
+State Machine:
+1. The code that turns a reading and switch register into events lives in fsm module.
+2. Event->state and state->action functions live in fsm, as they deal directly with states.
+3. When several events occur in one tick the priority is as follows: door, START, time up, dry enough, then temperature.
+4. Phase lengths are exact (example: Pause item 3).
+5. If A_UNDEFINED appears: turn everything off, go back to IDLE, return error (from fsm to main), main handles stderr print.
+
+START:
+1. START at very first tick counts as press.
+2. START is lost if the door closes on the same tick
+    1. related somewhat: first tick with door closed and start pressed misses start, stays in IDLE forever. Load door state first in prev_switches so start is counted at beginning of scenario.
+3. START only does something in IDLE. A START press in PREWASH, WASH, or DRY (running or paused) and in DONE is ignored.
+4. In DONE the door must be opened (back to IDLE) before a new START can begin another cycle.
 
 Heater:
-General Operation: 
-Implied by the operation steps above, between $53.0^\circ\mathrm{C}$ and $55.0^\circ\mathrm{C}$ the heater keeps its previous state. This behavior is known as hysteresis, which is an effect observed in nature where the state is dependent on the history. 
-1. At the beginning of the WASH cycle, the temperature will be measured to determine if the heater should be on or not, so that if the water is already above $55.0^\circ\mathrm{C}$ when WASH starts, the heater will stay off. If temp is above $53.0^\circ\mathrm{C}$ keep heater off.
-2. For after pause, if heater was on turn on again, if off check if below $53.0^\circ\mathrm{C}$ and turn on if so.
-3. If temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, allow heater to resume on for another tick and evaluate the temp on the next tick (step 5 under Pause).
+Implied by the operation steps above, between $53.0^\circ\mathrm{C}$ and $55.0^\circ\mathrm{C}$ the heater keeps its previous state. This behavior is known as hysteresis, which is an effect observed in nature where the current state is dependent on the history. 
+1. At the beginning of the WASH cycle, the temperature will be measured to determine if the heater should be on or not, so that if the water is already above $55.0^\circ\mathrm{C}$ when WASH starts, the heater will start off. If the temp is below $53.0^\circ\mathrm{C}$ the heater starts on.
+2. The heater state is stored when pausing: if the heater was on before pause it will be turned on after pause, if it was off before pause the current temperature will be checked and the heater will be turned on only if the temp is below $53.0^\circ\mathrm{C}$.
+3. If the temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, after resuming the heater will be on for another tick and then turned off when the temp is evaluated on the next tick (step 5 under Pause).
 
 Pause:
-1. The event of the door opening while in a state triggers a pause action, which freezes the timer and remembers the state of things. Closing resumes.
+1. The event of the door opening while in `PREWASH`, `WASH`, or `DRY` triggers a pause action, which remembers if the heater was on or off, turns everything off, and "freezes" the timer by storing the pause start time then adding the pause time to the phase start upon resuming. Closing the door resumes the state.
 2. Only door events are recognized while in pause.
-3. Remember start of cycle, start of pause, add pause length to phase start when pause ends (update elapsed time).
-4. If door is opened in last tick of phase, upon resume time limit is checked and will end the phase without resuming first (taking up a tick).
-5. If temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, allow heater to resume on for another tick and evaluate the temp on the next tick (step 3 under Heater).
-6. Resuming from a pause at last phase tick starts the next phase on resume.
-
-Random (sort later):
-- Code that turns a reading and switch register into events lives in fsm module.
-- event to state and state to action functions live in fsm, as they deal directly with states
-- Several events in one tick:
-    - Door takes priority, then START, time up, dry enough, temperature.
-- Phase lengths exactly t + 89 (90 total traces)
-- A_UNDEFINED appears: turn everything off, go back to IDLE, return error (from fsm to main), main handles stderr print.
-- RGB: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green
-- START at very first tick counts as press.
-- START is lost if the door closes on the same tick
-    - related somewhat: first tick with door closed and start pressed misses start, stays in IDLE forever. Load door state first in prev_switches so start is counted at beginning of scenario.
-- A temperature between -0.05 and 0 °C rounds to -0.0 and prints as `temp=-0.0`. Left as is: scenario values have 0.1 precision, so this can't happen in a scenario, and exactly 0.0 reads as 0.0.
-- START only does something in IDLE. A START press in PREWASH, WASH, or DRY (running or paused) and in DONE is ignored.
-- In DONE the door must be opened (back to IDLE) before a new START can begin another cycle.
-
-Scenarios:
-- Must start at tick 0 (as in HW06)
+3. If door is opened in last tick of a phase, resuming starts the next phase immediately.
+4. If the temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, after resuming the heater will be on for another tick and then turned off when the temp is evaluated on the next tick (step 3 under Heater).
+5. Resuming from a pause at last phase tick starts the next phase on resume.
 
 Report:
-- Changing the parameter `W` will not change how often readings are printed (every 10) due to one of the conditions for printing being `n % 10 == 0`.
-- The moving average is across entire dishwasher run (across states).
-- Because the BST (binary search tree) containing records orders by state then timestamp, readings from the final IDLE will be reported after initial IDLE readings.
-- To avoid rounding errors: convert each value to whole integer, convert back only when printing (round manually again).
-- Printing is handled by report_print within the report module (not main).
+1. Changing the parameter `W` will not change how often readings are printed (every 10) due to one of the conditions for printing being `n % 10 == 0`.
+2. The moving average is across entire dishwasher run (across states).
+3. Because the BST (binary search tree) containing records orders by state then timestamp, readings from the final IDLE will be reported after initial IDLE readings.
+4. To avoid rounding errors each value is converted to a whole integer (tenths), and converted back only when printing (round manually again).
+5. Printing is handled by report_print within the report module (not main).
+
+Scenarios:
+1. Must start at tick 0 (as in HW06)
+2. Values hold between lines: each tick uses the last line at or before it.
+3. `#` starts a comment, either on a full line or at the end of a line. Blank lines are skipped.
+4. The first line that isn't a comment or blank must be `start <timestamp>`. Nothing else may follow on that line except a comment.
+5. Each line after it has exactly four fields: `tick temp rh switches`.
+    1. tick is a whole number; temp and rh are decimal numbers.
+    2. switches is in hexadecimal. The `0x` is optional, so `0x3` and `3` mean the same.
+    3. Anything after the four fields, other than a comment, makes the line wrong.
+6. Ticks must be strictly increasing, so the same tick can't appear twice.
+7. At most 1000 data lines (`SCENARIO_MAX_LINES`).
+8. The file needs the `start` line and at least one data line.
+9. Error line numbers count every line in the file, comments and blank lines included.
+10. The run ends at the last line's tick, so a final "last tick" line sets how long the run is.
 
 Unit tests:
-- Circular buffer wrap-around: the aux unit tests check the buffer's contents after wrapping (the order from oldest to newest after 45 readings), and scenario 2 checks that wrapping is safe while the program runs (the trace matches and the sanitizers stay clean). The trace itself does not show the buffer, so the dishwasher needs no print function for it.
+1. Circular buffer wrap-around: the aux unit tests check the buffer's contents after wrapping (the order from oldest to newest after 45 readings), and scenario 2 checks that wrapping is safe while the program runs (the trace matches and the sanitizers stay clean). The trace itself does not show the buffer, so the dishwasher needs no print function for it.
+
+### main.c Error Handling and Reasoning:
+
+| Error | Result | Why |
+|---|---|---|
+| Bad arguments, file won't open, bad scenario line, `iom361_initialize` fails | `return 1` | nothing allocated yet, nothing to free |
+| `store_create` / `aux_create` returns NULL | `goto cleanup` | out of memory; frees whichever one succeeded |
+| `scenario_at` returns NULL | `goto cleanup` | no input for this tick |
+| `sensor_read` or switch read fails | `goto cleanup` | no trustworthy input to give fsm |
+| LED or RGB write fails | `goto cleanup` | the "hardware" no longer matches what the program believes |
+| `status_pack`, `aux_add`, `clock_format` fails | `goto cleanup` | only possible through a bug; don't print a wrong trace |
+| `store_insert` fails | `goto cleanup` | out of memory; the record would be lost |
+| **`fsm_step` returns -1** | **print, continue** | fsm already moved to a safe state (all off, IDLE); the tick finishes and the trace shows it |

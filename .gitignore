@@ -26,6 +26,7 @@ project/CLAUDE.md
 practice/
 project/TODO.md
 project/STUDY.md
+project/private/
 project/.vscode/
 project/tests/test_*
 !project/tests/test_*.c
