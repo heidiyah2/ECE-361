@@ -67,7 +67,7 @@ static const transition_t fsm_table[N_STATES][N_EVENTS] = {
     },
 };
 
-state_t next_state(state_t s, event_t e, action_t *action) {
+state_t next_state(state_t s, event_t e, action_t *action) {     // Used by fsm_step
     if (s >= N_STATES || e >= N_EVENTS || s < 0 || e < 0) {
         if (action != NULL)
             *action = A_UNDEFINED;
@@ -104,7 +104,7 @@ void fsm_init(dishwasher_t *d, uint32_t first_switches) {
 }
 
 // True if the phase has used up its time; time spent paused does not count
-static bool phase_over(const dishwasher_t *d, time_t now) {
+static bool phase_over(const dishwasher_t *d, time_t now) {     // Used by fsm_event
     if (d->state < 0 || d->state >= N_STATES)
         return false;
     time_t limit = phase_ticks[d->state];
@@ -112,7 +112,7 @@ static bool phase_over(const dishwasher_t *d, time_t now) {
     return limit > 0 && end - d->phase_start >= limit;
 }
 
-event_t fsm_event(const dishwasher_t *d, const reading_t *r, uint32_t switches) {
+event_t fsm_event(const dishwasher_t *d, const reading_t *r, uint32_t switches) {     // Used by fsm_step
     if (d == NULL || r == NULL)
         return E_NONE;
     bool door_changed = ((switches ^ d->prev_switches) & SW_DOOR_CLOSED) != 0;
@@ -140,13 +140,13 @@ event_t fsm_event(const dishwasher_t *d, const reading_t *r, uint32_t switches) 
 }
 
 // Helper for apply_action cases
-static void all_off(dishwasher_t *d) {
+static void all_off(dishwasher_t *d) {     // Used by apply_action
     d->pump = false;
     d->heater = false;
     d->fan = false;
 }
 
-static int apply_action(dishwasher_t *d, action_t a, const reading_t *r) {
+static int apply_action(dishwasher_t *d, action_t a, const reading_t *r) {     // Used by fsm_step
     switch (a) {
     case A_NONE:
         break;
@@ -258,7 +258,7 @@ static const char *const state_names[N_STATES] = {
     [DONE]    = "DONE",
 };
 
-const char *fsm_state_name(state_t s) {
+const char *fsm_state_name(state_t s) {     // Used by main and print_visit (report.c)
     if (s < 0 || s >= N_STATES)
         return "?";
     return state_names[s];

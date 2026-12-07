@@ -13,7 +13,7 @@ struct report {
     int sum;        // running total of window, in tenths
 };
 
-report_t *report_create(int w) {
+report_t *report_create(int w) {     // Used by report_print
     if (w < 1)
         return NULL;
     report_t *r = malloc(sizeof *r);
@@ -31,14 +31,14 @@ report_t *report_create(int w) {
     return r;
 }
 
-void report_destroy(report_t *r) {
+void report_destroy(report_t *r) {     // Used by report_print
     if (r == NULL)
         return;
     free(r->window);
     free(r);
 }
 
-int report_add(report_t *r, float rh_pct) {
+int report_add(report_t *r, float rh_pct) {     // Used by print_visit
     if (r == NULL)
         return -1;
     int tenths = (int)lroundf(rh_pct * 10.0f);
@@ -54,7 +54,7 @@ int report_add(report_t *r, float rh_pct) {
     return 0;
 }
 
-int report_average(const report_t *r, float *avg) {
+int report_average(const report_t *r, float *avg) {     // Used by print_visit
     if (r == NULL || avg == NULL || r->count < r->w)
         return -1;
     // average in tenths, rounded half away from zero, then back to %RH
@@ -70,7 +70,7 @@ struct print_ctx {
     bool failed;
 };
 
-static void print_visit(const record_t *rec, void *ctx) {
+static void print_visit(const record_t *rec, void *ctx) {     // Used by report_print (callback passed to store_walk)
     struct print_ctx *c = ctx;
     if (c->failed)
         return;

@@ -32,7 +32,7 @@ int aux_add(aux_buffer_t *b, const reading_t *r) {
     return 0;
 }
 
-int aux_get_newest(const aux_buffer_t *b, int i, reading_t *out) {
+int aux_get_newest(const aux_buffer_t *b, int i, reading_t *out) {     // Used by unit tests
     if (b == NULL || out == NULL || i < 0 || i >= b->count)
         return -1;
     /* + AUX_N first so the unsigned math never goes below 0 */
@@ -41,13 +41,13 @@ int aux_get_newest(const aux_buffer_t *b, int i, reading_t *out) {
     return 0;
 }
 
-int aux_count(const aux_buffer_t *b) {
+int aux_count(const aux_buffer_t *b) {     // Used by unit tests
     if (b == NULL)
         return -1;
     return b->count;
 }
 
-bool aux_is_full(const aux_buffer_t *b) {
+bool aux_is_full(const aux_buffer_t *b) {     // Used by unit tests
     if (b == NULL)
         return false;
     return b->count == AUX_N;

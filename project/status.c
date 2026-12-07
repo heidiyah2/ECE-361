@@ -14,7 +14,7 @@ enum {
     STATUS_STATE_WIDTH = 3
 };
 
-static uint32_t get_field(uint32_t word, int pos, int width) 
+static uint32_t get_field(uint32_t word, int pos, int width)     // Used by status_unpack
 {
     uint32_t field, mask;
 
@@ -28,7 +28,7 @@ static uint32_t get_field(uint32_t word, int pos, int width)
     return field;
 }
 
-static uint32_t set_field(uint32_t word, int pos, int width, uint32_t value)
+static uint32_t set_field(uint32_t word, int pos, int width, uint32_t value)     // Used by status_pack
 {
     uint32_t mask, clear, set;
 
@@ -59,7 +59,7 @@ int status_pack(const status_fields_t *f, uint32_t *word) {
     return 0;
 }
 
-int status_unpack(uint32_t word, status_fields_t *f) {
+int status_unpack(uint32_t word, status_fields_t *f) {     // Used by unit tests
     if (f == NULL)
         return -1;
     // check reserved bits are 0

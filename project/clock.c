@@ -18,7 +18,7 @@ time_t clock_now(const sim_clock_t *c) {
     return c->now;
 }
 
-int clock_format(time_t t, char *buf, size_t size) {
+int clock_format(time_t t, char *buf, size_t size) {     // Used by main and print_visit (report.c)
     if (buf == NULL)
         return -1;
 
