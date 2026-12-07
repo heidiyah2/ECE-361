@@ -74,6 +74,23 @@ The LED bits match bits 0–2 of the status word.
 
 RGB LED: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green (matches state diagram above).
 
+## Records:
+
+`record_t` (store.h) holds one tick of the dishwasher's history. main builds one record per tick and inserts a copy into the store.
+
+| Field           | Type        | Holds                                                  |
+|-----------------|-------------|--------------------------------------------------------|
+| `reading`       | `reading_t` | the timestamp, temperature (°C) and humidity (%RH)     |
+| `current_state` | `state_t`   | the state after this tick's fsm step                   |
+| `status_word`   | `uint32_t`  | the packed status word for this tick (see Bit Layouts) |
+
+`record_compare(a, b)` orders records by key K3, state first, then timestamp:
+1. Compare `current_state` (in enum order: IDLE, PREWASH, WASH, DRY, DONE). If they differ, that decides the order.
+2. Only if the states are equal, compare `reading.timestamp`.
+3. Returns -1 if a comes before b, 1 if a comes after b, and 0 if both state and timestamp are equal.
+
+Temperature, humidity and the status word are not part of the key. Two records with equal keys are both kept (see Record Keeping).
+
 ## Report Definition:
 `./dishwasher scenario.txt --report` replays the scenario without printing a trace, then prints only the report.
 
@@ -88,18 +105,17 @@ Example (scenario 6): `2026-11-20 14:00:16 state=PREWASH n=20 rh_avg=54.4`
 
 ## Operating Rules:
 
-- START with the door closed runs PREWASH
+- START with the door closed runs PREWASH, START with the door open begins a paused PREWASH.
 - PREWASH runs for 90 ticks.
 - WASH runs for 240 ticks, during which the heater turns on below $53.0^\circ\mathrm{C}$, off at $55.0^\circ\mathrm{C}$.
 - DRY runs the fan until below $40$% RH or at most 600 ticks.
 - DONE returns to IDLE when door opens.
+- Opening the door during PREWASH, WASH, or DRY pauses the program (with everything off) until the door is closed.
 
 ### Silent Rules and Decisions:
 Clock:
 1. Has its own module so unit tests can reach it, and main is not cluttered.
 2. Advances at the end of each tick so that tick 0 is exactly the start time.
-
-Answer to question from handout "what would happen to your device on 19 January 2038 if time_t were 32 bits?": Each tick the time is updated with `c->now++` in `clock_tick`. If `now` is already at the max `time_t` value of $2^{31}-1$ (32-bit signed) then signed integer overflow occurs, which is undefined behavior. On most hardware the value wraps to the most negative value, which would be in the year $1901$. On my personal machine tested with a scratch scenario, my device worked normally since `time_t` on Linux is 64-bits. On a system with a 32-bit `time_t`, my device would likely "jump" back in time 136 years to 1901 due to the signed overflow, then when `phase_start` calculates `end - phase_start` the difference overflows again (undefined behavior). If both times the values wrap according to 2's complement, the device would likely work as expected since both wraps would cancel each other out. Different compiler flags could change this behavior.
 
 Record Keeping:
 1. If two records with the same timestamp occur, both will be kept and stored in order of arrival.
@@ -109,18 +125,16 @@ Sensor:
 1. A temperature between -0.05 and 0 °C rounds to -0.0 and prints as `temp=-0.0`.
 
 State Machine:
-1. The code that turns a reading and switch register into events lives in fsm module.
+1. The code that turns a reading and switch register into events lives in fsm module because it needs state and switches info from fsm, and main does not have to know those things.
 2. Event->state and state->action functions live in fsm, as they deal directly with states.
 3. When several events occur in one tick the priority is as follows: door, START, time up, dry enough, then temperature.
 4. Phase lengths are exact (example: Pause item 3).
 5. If A_UNDEFINED appears: turn everything off, go back to IDLE, return error (from fsm to main), main handles stderr print.
 
 START:
-1. START at very first tick counts as press.
-2. START is lost if the door closes on the same tick
-    1. related somewhat: first tick with door closed and start pressed misses start, stays in IDLE forever. Load door state first in prev_switches so start is counted at beginning of scenario.
-3. START only does something in IDLE. A START press in PREWASH, WASH, or DRY (running or paused) and in DONE is ignored.
-4. In DONE the door must be opened (back to IDLE) before a new START can begin another cycle.
+1. START at very first tick counts as a press. The door state is loaded first in `prev_switches` so a start press is counted in the first tick.
+2. START only does something in IDLE. A START press in PREWASH, WASH, or DRY (running or paused) and in DONE is ignored.
+3. In DONE the door must be opened (back to IDLE) before a new START can begin another cycle.
 
 Heater:
 Implied by the operation steps above, between $53.0^\circ\mathrm{C}$ and $55.0^\circ\mathrm{C}$ the heater keeps its previous state. This behavior is known as hysteresis, which is an effect observed in nature where the current state is dependent on the history. 
@@ -133,7 +147,6 @@ Pause:
 2. Only door events are recognized while in pause.
 3. If door is opened in last tick of a phase, resuming starts the next phase immediately.
 4. If the temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, after resuming the heater will be on for another tick and then turned off when the temp is evaluated on the next tick (step 3 under Heater).
-5. Resuming from a pause at last phase tick starts the next phase on resume.
 
 Report:
 1. Changing the parameter `W` will not change how often readings are printed (every 10) due to one of the conditions for printing being `n % 10 == 0`.
@@ -157,9 +170,6 @@ Scenarios:
 9. Error line numbers count every line in the file, comments and blank lines included.
 10. The run ends at the last line's tick, so a final "last tick" line sets how long the run is.
 
-Unit tests:
-1. Circular buffer wrap-around: the aux unit tests check the buffer's contents after wrapping (the order from oldest to newest after 45 readings), and scenario 2 checks that wrapping is safe while the program runs (the trace matches and the sanitizers stay clean). The trace itself does not show the buffer, so the dishwasher needs no print function for it.
-
 ### main.c Error Handling and Reasoning:
 
 | Error | Result | Why |
@@ -172,3 +182,6 @@ Unit tests:
 | `status_pack`, `aux_add`, `clock_format` fails | `goto cleanup` | only possible through a bug; don't print a wrong trace |
 | `store_insert` fails | `goto cleanup` | out of memory; the record would be lost |
 | **`fsm_step` returns -1** | **print, continue** | fsm already moved to a safe state (all off, IDLE); the tick finishes and the trace shows it |
+
+### Answer to question from handout "what would happen to your device on 19 January 2038 if time_t were 32 bits?": 
+Each tick the time is updated with `c->now++` in `clock_tick`. If `now` is already at the max `time_t` value of $2^{31}-1$ (32-bit signed) then signed integer overflow occurs, which is undefined behavior. On most hardware the value wraps to the most negative value, which would be in the year $1901$. On my personal machine tested with a scratch scenario, my device worked normally since `time_t` is 64-bits on my Linux machine. On a system with a 32-bit `time_t`, my device would likely "jump" back in time 136 years to 1901 due to the signed overflow, then when `phase_over` calculates `end - phase_start` the difference overflows again (undefined behavior). If both times the values wrap according to 2's complement, the device would likely work as expected since both wraps would cancel each other out. Different compiler flags could change this behavior.
