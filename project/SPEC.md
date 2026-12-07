@@ -93,6 +93,28 @@ Temperature, humidity and the status word are not part of the key. Two records w
 
 What an in-order walk of the tree gives: the records grouped by state in enum order (all IDLE, then all PREWASH, WASH, DRY, DONE), and within each state in time order. Records with equal keys come out in the order they arrived, because equal keys are inserted to the right. Since states are grouped, the walk is not the order things happened: the IDLE records from after DONE (once the door opens) come out together with the first IDLE records, before any PREWASH record.
 
+## Circular Buffer:
+
+The circular buffer (aux.c) keeps the last N = 20 readings (`AUX_N` in aux.h). It is a fixed array `items[AUX_N]` with two values that track where things are:
+
+| Field   | Type     | Holds                                    |
+|---------|----------|------------------------------------------|
+| `head`  | `size_t` | the index where the next reading goes    |
+| `count` | `int`    | how many readings are stored, 0 to N     |
+
+1. Adding: the reading is written at `head`, then `head` moves forward one slot and wraps from N − 1 back to 0. `count` goes up by one until it reaches N, then stays at N.
+2. Newest: always the slot just before `head`, i.e. `(head + N − 1) % N`.
+3. The i-th newest (i = 0 is the newest): `(head + N − 1 − i) % N`. N is added before subtracting because `head` is unsigned, so the value never goes below 0.
+4. Oldest: `count − 1` slots back from the newest, at `(head + N − count) % N`. Once the buffer is full (`count` = N), that is the slot at `head` itself, which is why the next add overwrites the oldest reading.
+
+Compared with a linked-list queue: a linked-list queue could also keep the last 20 readings by adding each new reading as a node at the tail and removing the node at the head once there are more than 20. The cost of each operation:
+- Add: O(1) for both, but the linked list calls malloc for every new node and free for every removed one and each node also stores a pointer, while the circular buffer allocates once and only overwrites a slot.
+- Get the i-th newest: O(1) in the circular buffer because the index is computed directly from `head`, but O(n) in a singly linked list because the nodes must be followed from the head one by one.
+- Count and is_full: O(1) for both if the list keeps a count.
+- Destroy: O(1) for the circular buffer (one free), but O(n) for the list which must free every node.
+
+The linked list's advantage is that it has no fixed size, but the dishwasher only ever needs the last N readings, so a fixed array with a head index and a count is simpler, faster to read from, and can never run out of memory after it is created.
+
 ## Report Definition:
 `./dishwasher scenario.txt --report` replays the scenario without printing a trace, then prints only the report.
 
