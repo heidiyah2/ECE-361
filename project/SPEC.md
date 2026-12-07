@@ -81,7 +81,7 @@ RGB LED: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green (matches s
 | Field           | Type        | Holds                                                  |
 |-----------------|-------------|--------------------------------------------------------|
 | `reading`       | `reading_t` | the timestamp, temperature (°C) and humidity (%RH)     |
-| `current_state` | `state_t`   | the state after this tick's fsm step                   |
+| `current_state` | `state_t`   | the state at that moment                               |
 | `status_word`   | `uint32_t`  | the packed status word for this tick (see Bit Layouts) |
 
 `record_compare(a, b)` orders records by key K3, state first, then timestamp:
@@ -90,6 +90,8 @@ RGB LED: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green (matches s
 3. Returns -1 if a comes before b, 1 if a comes after b, and 0 if both state and timestamp are equal.
 
 Temperature, humidity and the status word are not part of the key. Two records with equal keys are both kept (see Record Keeping).
+
+What an in-order walk of the tree gives: the records grouped by state in enum order (all IDLE, then all PREWASH, WASH, DRY, DONE), and within each state in time order. Records with equal keys come out in the order they arrived, because equal keys are inserted to the right. Since states are grouped, the walk is not the order things happened: the IDLE records from after DONE (once the door opens) come out together with the first IDLE records, before any PREWASH record.
 
 ## Report Definition:
 `./dishwasher scenario.txt --report` replays the scenario without printing a trace, then prints only the report.
