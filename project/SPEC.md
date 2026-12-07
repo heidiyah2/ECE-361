@@ -12,7 +12,7 @@
 
 ### Comment On the Given States:
 
-The five states are a good fit for the dishwasher because each one matches a physical phase with its own outputs. Because of this, the state alone decides which outputs are allowed and which RGB color is shown, and each phase's time limit belongs to exactly one state. DONE and IDLE are similar since both have everything off, but it shows that the user the program finished and requires the door to be opened before a new START so a finished load can't be washed again by accident. The only thing I would have changed is adding PAUSED as a state rather than as a paused bit in the status word, since three states (PREWASH, WASH, and DRY) can technically have everything off despite the definition of the states depending on the actions in the table above. A single PAUSED state would not work without also remembering which phase to return to. The flag works well with the states given above, but the given states don't describe everything the dishwasher can be doing.
+The five states are a good fit for the dishwasher because each one matches a physical phase with its own outputs. Because of this, the state alone decides which outputs are allowed and which RGB color is shown, and each phase's time limit belongs to exactly one state. DONE and IDLE are similar since both have everything off, but it shows that the user the program finished and requires the door to be opened before a new START so a finished load can't be washed again by accident. The only thing I would have changed is adding PAUSED as a state rather than as a paused bit in the status word, since three states (PREWASH, WASH, and DRY) can technically have everything off despite the definition of the states depending on the actions in the table above. However, a single PAUSED state would not work without also remembering which phase to return to so the flag works well with the states given above without adding extra work, but the downside is the given states don't describe everything the dishwasher can be doing.
 
 ### State Machine Diagram:
 ![Dishwasher state machine](FSM_Diagram.png)
@@ -146,17 +146,14 @@ Clock:
 2. Advances at the end of each tick so that tick 0 is exactly the start time.
 
 Record Keeping:
-1. If two records with the same timestamp occur, both will be kept and stored in order of arrival.
+1. If two records with the same state and timestamp occur, both will be kept and stored in order of arrival.
 2. Finding a record with two equal keys will return the first stored in line with item 1.
-
-Sensor:
-1. A temperature between -0.05 and 0 °C rounds to -0.0 and prints as `temp=-0.0`.
 
 State Machine:
 1. The code that turns a reading and switch register into events lives in fsm module because it needs state and switches info from fsm, and main does not have to know those things.
 2. Event->state and state->action functions live in fsm, as they deal directly with states.
 3. When several events occur in one tick the priority is as follows: door, START, time up, dry enough, then temperature.
-4. Phase lengths are exact (example: Pause item 3).
+4. Phase lengths are exact.
 5. If A_UNDEFINED appears: turn everything off, go back to IDLE, return error (from fsm to main), main handles stderr print.
 
 START:
@@ -165,10 +162,10 @@ START:
 3. In DONE the door must be opened (back to IDLE) before a new START can begin another cycle.
 
 Heater:
-Implied by the operation steps above, between $53.0^\circ\mathrm{C}$ and $55.0^\circ\mathrm{C}$ the heater keeps its previous state. This behavior is known as hysteresis, which is an effect observed in nature where the current state is dependent on the history. 
+Implied by the operation steps above, between $53.0^\circ\mathrm{C}$ and $55.0^\circ\mathrm{C}$ the heater keeps its previous state. This behavior is known as hysteresis, which is where the current state is dependent on the history. 
 1. At the beginning of the WASH cycle, the temperature will be measured to determine if the heater should be on or not, so that if the water is already above $55.0^\circ\mathrm{C}$ when WASH starts, the heater will start off. If the temp is below $53.0^\circ\mathrm{C}$ the heater starts on.
 2. The heater state is stored when pausing: if the heater was on before pause it will be turned on after pause, if it was off before pause the current temperature will be checked and the heater will be turned on only if the temp is below $53.0^\circ\mathrm{C}$.
-3. If the temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, after resuming the heater will be on for another tick and then turned off when the temp is evaluated on the next tick (step 5 under Pause).
+3. If the temp is somehow $>= 55.0^\circ\mathrm{C}$ and heater was previously on, after resuming the heater will be on for another tick and then turned off when the temp is evaluated on the next tick (step 4 under Pause).
 
 Pause:
 1. The event of the door opening while in `PREWASH`, `WASH`, or `DRY` triggers a pause action, which remembers if the heater was on or off, turns everything off, and "freezes" the timer by storing the pause start time then adding the pause time to the phase start upon resuming. Closing the door resumes the state.
@@ -184,7 +181,7 @@ Report:
 5. Printing is handled by report_print within the report module (not main).
 
 Scenarios:
-1. Must start at tick 0 (as in HW06)
+1. Must start at tick 0 (as in HW06).
 2. Values hold between lines: each tick uses the last line at or before it.
 3. `#` starts a comment, either on a full line or at the end of a line. Blank lines are skipped.
 4. The first line that isn't a comment or blank must be `start <timestamp>`. Nothing else may follow on that line except a comment.
@@ -212,4 +209,4 @@ Scenarios:
 | **`fsm_step` returns -1** | **print, continue** | fsm already moved to a safe state (all off, IDLE); the tick finishes and the trace shows it |
 
 ### Answer to question from handout "what would happen to your device on 19 January 2038 if time_t were 32 bits?": 
-Each tick the time is updated with `c->now++` in `clock_tick`. If `now` is already at the max `time_t` value of $2^{31}-1$ (32-bit signed) then signed integer overflow occurs, which is undefined behavior. On most hardware the value wraps to the most negative value, which would be in the year $1901$. On my personal machine tested with a scratch scenario, my device worked normally since `time_t` is 64-bits on my Linux machine. On a system with a 32-bit `time_t`, my device would likely "jump" back in time 136 years to 1901 due to the signed overflow, then when `phase_over` calculates `end - phase_start` the difference overflows again (undefined behavior). If both times the values wrap according to 2's complement, the device would likely work as expected since both wraps would cancel each other out. Different compiler flags could change this behavior.
+Each tick the time is updated with `c->now++` in `clock_tick`. If `now` is already at the max `time_t` value of $2^{31}-1$ (32-bit signed) then signed integer overflow occurs, which is undefined behavior. On most hardware the value wraps to the most negative value, which would be in the year $1901$. On my personal machine tested with a scratch scenario, my device worked normally since `time_t` is 64-bits on my Linux machine. On a system with a 32-bit `time_t`, my device would likely "jump" back in time 136 years to 1901 due to the signed overflow, then when `phase_over` calculates `end - phase_start` the difference overflows again (undefined behavior). If both times the values wrap according to 2's complement, the device would likely work as expected since both wraps would cancel each other out. When records are stored in the BST the 1901 timestamp entries would be sorted to before the entries that truly came first, disturbing the intended order of the tree. Also in practice, the `-fsanitize=undefined` compiler flag would report the first overflow.
