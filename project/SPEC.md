@@ -136,7 +136,7 @@ Example (scenario 6): `2026-11-20 14:00:16 state=PREWASH n=20 rh_avg=54.4`
 - START with the door closed runs PREWASH, START with the door open begins a paused PREWASH.
 - PREWASH runs for 90 ticks.
 - WASH runs for 240 ticks, during which the heater turns on below $53.0^\circ\mathrm{C}$, off at $55.0^\circ\mathrm{C}$.
-- DRY runs the fan until below $40$% RH or at most 600 ticks.
+- DRY runs the fan until below $40$ %RH or at most 600 ticks.
 - DONE returns to IDLE when door opens.
 - Opening the door during PREWASH, WASH, or DRY pauses the program (with everything off) until the door is closed.
 
@@ -153,8 +153,8 @@ State Machine:
 1. The code that turns a reading and switch register into events lives in fsm module because it needs state and switches info from fsm, and main does not have to know those things.
 2. Event->state and state->action functions live in fsm, as they deal directly with states.
 3. When several events occur in one tick the priority is as follows: door, START, time up, dry enough, then temperature.
-4. Phase lengths are exact.
-5. If A_UNDEFINED appears: turn everything off, go back to IDLE, return error (from fsm to main), main handles stderr print.
+    1. This means START in the same tick as the humidity dropping below $40$ %RH will extend the phase by 1 tick.
+4. If A_UNDEFINED appears: turn everything off, go back to IDLE, return error (from fsm to main), main handles stderr print.
 
 START:
 1. START at very first tick counts as a press. The door state is loaded first in `prev_switches` so a start press is counted in the first tick.
