@@ -10,6 +10,10 @@
 | DRY     | fan on until dry                     |
 | DONE    | program finished                     |
 
+### Comment On the Given States:
+
+The five states are a good fit for the dishwasher because each one matches a physical phase with its own outputs. Because of this, the state alone decides which outputs are allowed and which RGB color is shown, and each phase's time limit belongs to exactly one state. DONE and IDLE are similar since both have everything off, but it shows that the user the program finished and requires the door to be opened before a new START so a finished load can't be washed again by accident. The only thing I would have changed is adding PAUSED as a state rather than as a paused bit in the status word, since three states (PREWASH, WASH, and DRY) can technically have everything off despite the definition of the states depending on the actions in the table above. A single PAUSED state would not work without also remembering which phase to return to. The flag works well with the states given above, but the given states don't describe everything the dishwasher can be doing.
+
 ### State Machine Diagram:
 ![Dishwasher state machine](FSM_Diagram.png)
 
