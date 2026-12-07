@@ -35,10 +35,10 @@ static uint32_t set_field(uint32_t word, int pos, int width, uint32_t value)    
     if (width < 1 || width > 32 || pos < 0 || pos > 31 || pos + width > 32)
         word = 0xFFFFFFFF;
     else {
-        mask = width == 32 ? UINT32_MAX : (UINT32_C(1) << width) - 1u;
+        mask = width == 32 ? UINT32_MAX : (UINT32_C(1) << width) - 1u;      // -1u to flip bits right of single bit
         clear = word & ~(mask << pos);
         set = (value &= mask ) << pos;
-        word = clear | set;
+        word = clear | set;     // only sets desired bits after clearing
     }
 
     return word;

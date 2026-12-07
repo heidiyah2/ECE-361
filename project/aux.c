@@ -36,7 +36,7 @@ int aux_get_newest(const aux_buffer_t *b, int i, reading_t *out) {     // Used b
     if (b == NULL || out == NULL || i < 0 || i >= b->count)
         return -1;
     /* + AUX_N first so the unsigned math never goes below 0 */
-    size_t index = (b->head + AUX_N - 1 - (size_t)i) % AUX_N;
+    size_t index = (b->head + AUX_N - 1 - (size_t)i) % AUX_N;   // add AUX_N to keep positive
     *out = b->items[index];
     return 0;
 }

@@ -23,7 +23,7 @@ int scenario_load(const char *path, scenario_t *s) {
 
     while (fgets(buf, sizeof buf, file) != NULL) {
         counter++; // first so blank lines and comments are counted
-        if (strchr(buf, '\n') == NULL && !feof(file)) {
+        if (strchr(buf, '\n') == NULL && !feof(file)) {    // no newline and not at end of file: line longer than buf
             result = counter;
             break;
         }

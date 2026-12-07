@@ -7,8 +7,8 @@
 
 struct report {
     int *window;    // last w humidity values, in tenths (395 = 39.5 %RH)
-    int w;
-    int count;
+    int w;          // window size: how many readings are averaged (W)
+    int count;      // readings in the window so far, 0 to w
     int head;       // index of the next write
     int sum;        // running total of window, in tenths
 };
@@ -41,16 +41,16 @@ void report_destroy(report_t *r) {     // Used by report_print
 int report_add(report_t *r, float rh_pct) {     // Used by print_visit
     if (r == NULL)
         return -1;
-    int tenths = (int)lroundf(rh_pct * 10.0f);
+    int tenths = (int)lroundf(rh_pct * 10.0f);  // cast shows intent (long to int)
 
     if (r->count == r->w)
         r->sum -= r->window[r->head];   // oldest leaves before its slot is overwritten
     else
         r->count++;
 
-    r->window[r->head] = tenths;
+    r->window[r->head] = tenths;        // add new value to buffer
     r->sum += tenths;
-    r->head = (r->head + 1) % r->w;
+    r->head = (r->head + 1) % r->w;     // wraps head to beginning at last slot
     return 0;
 }
 
@@ -63,11 +63,12 @@ int report_average(const report_t *r, float *avg) {     // Used by print_visit
     return 0;
 }
 
+// Data print_visit needs between calls, passed through store_walk as ctx (context)
 struct print_ctx {
     report_t *r;
-    int w;
-    int n;
-    bool failed;
+    int w;          // window size, for the n >= w print check
+    int n;          // readings visited so far (reading number in walk order)
+    bool failed;    // set on the first error; later visits do nothing
 };
 
 static void print_visit(const record_t *rec, void *ctx) {     // Used by report_print (callback passed to store_walk)
@@ -79,10 +80,10 @@ static void print_visit(const record_t *rec, void *ctx) {     // Used by report_
         return;
     }
     c->n++;
-
+    // is it time to print (every 10 readings)?
     if (c->n >= c->w && c->n % 10 == 0) {
         float avg;
-        char when[CLOCK_STR_SIZE];
+        char when[CLOCK_STR_SIZE];      // 20
         if (report_average(c->r, &avg) != 0 ||
             clock_format(rec->reading.timestamp, when, sizeof when) != 0) {
             c->failed = true;

@@ -98,7 +98,7 @@ static const time_t phase_ticks[N_STATES] = {
 void fsm_init(dishwasher_t *d, uint32_t first_switches) {
     if (d == NULL)
         return;
-    *d = (dishwasher_t){ 0 };   // compound literal { 0 } sets every field to zero (members not listed set to 0)
+    *d = (dishwasher_t){ 0 };   // compound literal sets every field to zero (members not listed set to 0)
     d->state = IDLE;
     d->prev_switches = first_switches & ~SW_START;  // door starts at its real level; START held at tick 0 still counts as a press
 }
@@ -115,9 +115,9 @@ static bool phase_over(const dishwasher_t *d, time_t now) {     // Used by fsm_e
 event_t fsm_event(const dishwasher_t *d, const reading_t *r, uint32_t switches) {     // Used by fsm_step
     if (d == NULL || r == NULL)
         return E_NONE;
-    bool door_changed = ((switches ^ d->prev_switches) & SW_DOOR_CLOSED) != 0;
+    bool door_changed = ((switches ^ d->prev_switches) & SW_DOOR_CLOSED) != 0;    // XOR: 1 where the bit differs from last tick
     bool door_closed = (switches & SW_DOOR_CLOSED) != 0;
-    bool start_pressed = (switches & SW_START) && !(d->prev_switches & SW_START);
+    bool start_pressed = (switches & SW_START) && !(d->prev_switches & SW_START);  // press = 0 last tick, 1 now
 
     if (door_changed) {
         if (door_closed && d->paused && phase_over(d, r->timestamp))    // check if door closed on final phase tick

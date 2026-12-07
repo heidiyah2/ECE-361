@@ -105,7 +105,7 @@ int store_find(const store_t *s, const record_t *key, record_t *out) {     // Us
     const struct node *current = s->root;
     while (current != NULL) {
         int c = record_compare(key, &current->rec);
-        if (c == 0) {
+        if (c == 0) {       // first match is the earliest: later equal keys sit below it, to the right
             *out = current->rec;
             return 0;
         }
