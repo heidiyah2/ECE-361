@@ -76,7 +76,7 @@ LED bits:
 
 The LED bits match bits 0–2 of the status word.
 
-RGB LED: IDLE-black, PREWASH-white, WASH-blue, DRY-yellow, DONE-green (matches state diagram above).
+RGB LED: IDLE-black (off), PREWASH-white, WASH-blue, DRY-yellow, DONE-green (matches state diagram above).
 
 ## Records:
 
